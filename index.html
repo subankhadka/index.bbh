@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MiniFarm Manager — Nepal</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#10b981; --accent-2:#60a5fa; --glass: rgba(255,255,255,0.03);
+      --npr-symbol: "Rs";
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:linear-gradient(180deg,#071026 0%, #02111a 100%); color:#e6eef8; min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.04)}
+    h1{margin:0;font-size:20px}
+    .container{display:grid;grid-template-columns:280px 1fr;gap:20px;padding:20px}
+    nav{background:var(--card);padding:16px;border-radius:12px;height:calc(100vh - 120px);overflow:auto}
+    nav button{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.02);color:var(--muted);cursor:pointer}
+    nav button.active{background:linear-gradient(90deg, rgba(96,165,250,0.08), rgba(16,185,129,0.03));color:#eaf6ff;border-color:rgba(96,165,250,0.12)}
+    main{padding:16px}
+    .card{background:var(--glass);padding:14px;border-radius:12px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.03)}
+    .grid{display:grid;gap:12px}
+    .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+    .summary{display:flex;gap:12px}
+    .summary .tile{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+    input,select,textarea{width:100%;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:#042024;border:none;cursor:pointer}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    footer{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .danger{background:#ef4444}
+    .flex{display:flex;gap:8px;align-items:center}
+    .right{margin-left:auto}
+    .hide{display:none}
+    @media(max-width:900px){.container{grid-template-columns:1fr;}.card{margin-bottom:10px;height:auto}}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;gap:12px;align-items:center">
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><rect rx='8' width='36' height='36' fill='%2310b981'/><text x='50%' y='58%' font-size='20' text-anchor='middle' fill='white' font-family='Arial'>MF</text></svg>" alt="logo" style="border-radius:8px">
+      <div>
+        <h1>MiniFarm Manager</h1>
+        <div class="small">Simple farm manager for chickens, goats & ducks — tailored for Nepal</div>
+      </div>
+    </div>
+    <div class="flex">
+      <div class="small muted">Currency: <strong id="currencyLabel">NPR</strong></div>
+      <button class="btn" id="exportBtn">Export CSV</button>
+      <button class="btn secondary" id="resetBtn">Reset Data</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav>
+      <button class="active" data-view="dashboard">Dashboard</button>
+      <button data-view="animals">Animals</button>
+      <button data-view="expenses">Expenses</button>
+      <button data-view="income">Income</button>
+      <button data-view="budget">Budget Planner</button>
+      <hr style="border:none;height:1px;background:rgba(255,255,255,0.02);margin:12px 0">
+      <div class="small muted">Quick tips</div>
+      <ul class="small muted">
+        <li>Enter realistic costs in NPR.</li>
+        <li>Update counts when you buy/sell animals.</li>
+        <li>Use exports to share with your partner.</li>
+      </ul>
+    </nav>
+
+    <main>
+      <!-- Dashboard -->
+      <section id="view-dashboard" class="card">
+        <h2>Dashboard</h2>
+        <div class="summary" style="margin-top:12px">
+          <div class="tile">
+            <div class="small muted">Total Animals</div>
+            <div style="font-size:22px;font-weight:700" id="totalAnimals">0</div>
+          </div>
+          <div class="tile">
+            <div class="small muted">Monthly Feed Cost</div>
+            <div style="font-size:22px;font-weight:700" id="monthlyFeed">Rs 0</div>
+          </div>
+          <div class="tile">
+            <div class="small muted">Projected Monthly Profit</div>
+            <div style="font-size:22px;font-weight:700" id="monthlyProfit">Rs 0</div>
+          </div>
+        </div>
+
+        <div class="grid cols-3" style="margin-top:14px">
+          <div class="card">
+            <h3>Animal Breakdown</h3>
+            <table id="animalsTable"><thead><tr><th>Type</th><th>Count</th><th>Feed/mo</th></tr></thead><tbody></tbody></table>
+          </div>
+
+          <div class="card">
+            <h3>Recent Expenses</h3>
+            <table id="expensesTable"><thead><tr><th>Title</th><th>Amount</th></tr></thead><tbody></tbody></table>
+          </div>
+
+          <div class="card">
+            <h3>Recent Income</h3>
+            <table id="incomeTable"><thead><tr><th>Title</th><th>Amount</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Animals -->
+      <section id="view-animals" class="card hide">
+        <h2>Manage Animals</h2>
+        <p class="small muted">Add species, update counts, and set cost parameters.</p>
+        <div style="display:flex;gap:12px;margin-top:10px">
+          <div style="flex:1">
+            <label>Species</label>
+            <select id="speciesSelect">
+              <option value="Chicken">Chicken</option>
+              <option value="Goat">Goat</option>
+              <option value="Duck">Duck</option>
+            </select>
+            <label style="margin-top:8px">Count</label>
+            <input type="number" id="animalCount" value="0" min="0">
+            <label style="margin-top:8px">Purchase price per animal (Rs)</label>
+            <input type="number" id="purchasePrice" value="0" min="0">
+            <label style="margin-top:8px">Feed cost per animal / month (Rs)</label>
+            <input type="number" id="feedCost" value="0" min="0">
+            <label style="margin-top:8px">Expected sale price per animal (Rs)</label>
+            <input type="number" id="salePrice" value="0" min="0">
+            <div style="margin-top:10px" class="flex">
+              <button class="btn" id="addAnimalBtn">Add / Update</button>
+              <button class="btn secondary" id="deleteSpeciesBtn">Delete Species</button>
+            </div>
+          </div>
+
+          <div style="flex:1">
+            <h3>Current Herd</h3>
+            <table id="manageAnimalsTable"><thead><tr><th>Species</th><th>Count</th><th>Feed/mo</th><th>Actions</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Expenses -->
+      <section id="view-expenses" class="card hide">
+        <h2>Expenses</h2>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Title</label>
+            <input id="expenseTitle">
+            <label style="margin-top:8px">Amount (Rs)</label>
+            <input id="expenseAmount" type="number" min="0" value="0">
+            <label style="margin-top:8px">Date</label>
+            <input id="expenseDate" type="date">
+            <div style="margin-top:10px"><button class="btn" id="addExpenseBtn">Add Expense</button></div>
+          </div>
+
+          <div style="flex:1">
+            <h3>All Expenses</h3>
+            <table id="allExpensesTable"><thead><tr><th>Title</th><th>Amount</th><th>Date</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Income -->
+      <section id="view-income" class="card hide">
+        <h2>Income</h2>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Title</label>
+            <input id="incomeTitle">
+            <label style="margin-top:8px">Amount (Rs)</label>
+            <input id="incomeAmount" type="number" min="0" value="0">
+            <label style="margin-top:8px">Date</label>
+            <input id="incomeDate" type="date">
+            <div style="margin-top:10px"><button class="btn" id="addIncomeBtn">Add Income</button></div>
+          </div>
+
+          <div style="flex:1">
+            <h3>All Income</h3>
+            <table id="allIncomeTable"><thead><tr><th>Title</th><th>Amount</th><th>Date</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Budget Planner -->
+      <section id="view-budget" class="card hide">
+        <h2>Budget Planner</h2>
+        <p class="small muted">Estimate startup costs and monthly cashflow. Default example costs are editable and meant as starting suggestions for Nepal — update them with local quotes.</p>
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Initial Capital (Rs)</label>
+            <input id="initialCapital" type="number" value="100000">
+            <label style="margin-top:8px">Land / Rent (one-time) (Rs)</label>
+            <input id="landCost" type="number" value="50000">
+            <label style="margin-top:8px">Housing / Coop Setup (one-time) (Rs)</label>
+            <input id="coopCost" type="number" value="30000">
+            <label style="margin-top:8px">Equipment & Misc (one-time) (Rs)</label>
+            <input id="equipCost" type="number" value="15000">
+          </div>
+          <div style="flex:1">
+            <label>Monthly wages (Rs)</label>
+            <input id="wages" type="number" value="15000">
+            <label style="margin-top:8px">Monthly vet/medicine (Rs)</label>
+            <input id="vet" type="number" value="2000">
+            <label style="margin-top:8px">Contingency %</label>
+            <input id="contingency" type="number" value="10">
+            <div style="margin-top:10px" class="flex"><button class="btn" id="calcBudgetBtn">Calculate Budget</button></div>
+          </div>
+        </div>
+
+        <div id="budgetResult" style="margin-top:12px"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer>Made for small farm partners • Save data to your browser automatically • Export to CSV to share</footer>
+
+  <script>
+    // Simple single-file farm manager using localStorage
+    const views = document.querySelectorAll('nav button');
+    const sections = document.querySelectorAll('main section');
+    const stateKey = 'minifarm_state_v1';
+
+    let state = {
+      animals: {
+        // species: {count, purchasePrice, feedCost, salePrice}
+        "Chicken": {count:0,purchasePrice:200,feedCost:50,salePrice:700},
+        "Goat": {count:0,purchasePrice:8000,feedCost:600,salePrice:15000},
+        "Duck": {count:0,purchasePrice:400,feedCost:80,salePrice:1200}
+      },
+      expenses: [],
+      income: [],
+      settings: {currency:'NPR'}
+    };
+
+    // Load saved state
+    function load(){
+      try{
+        const raw = localStorage.getItem(stateKey);
+        if(raw){ state = JSON.parse(raw); }
+      }catch(e){console.error('load',e)}
+    }
+    function save(){ localStorage.setItem(stateKey, JSON.stringify(state)); updateUI(); }
+
+    // Navigation
+    views.forEach(btn=>btn.addEventListener('click',()=>{
+      views.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.getAttribute('data-view');
+      sections.forEach(s=>{ s.classList.add('hide'); if(s.id===('view-'+view)) s.classList.remove('hide'); });
+    }));
+
+    // Update UI
+    function formatNPR(n){ const nf = new Intl.NumberFormat('en-IN'); return 'Rs '+nf.format(Math.round(n)); }
+
+    function updateUI(){
+      // Dashboard
+      const totalAnimals = Object.values(state.animals).reduce((s,a)=>s + Number(a.count||0),0);
+      document.getElementById('totalAnimals').innerText = totalAnimals;
+
+      // monthly feed cost
+      let monthlyFeed = 0; Object.entries(state.animals).forEach(([k,v])=>{ monthlyFeed += (v.count||0) * (v.feedCost||0); });
+      document.getElementById('monthlyFeed').innerText = formatNPR(monthlyFeed);
+
+      // projected income: simplistic: expected sale price * fraction (assume 10% sales per month) adjust as you like
+      let projectedIncome = 0; Object.values(state.animals).forEach(a=>{ projectedIncome += (a.count||0) * (a.salePrice||0) * 0.1; });
+      const monthlyProfit = projectedIncome - monthlyFeed - (state.wages||0) - (state.vet||0);
+      document.getElementById('monthlyProfit').innerText = formatNPR(monthlyProfit);
+
+      // Animal breakdown
+      const animalsTbody = document.querySelector('#animalsTable tbody'); animalsTbody.innerHTML='';
+      Object.entries(state.animals).forEach(([k,v])=>{
+        const tr = document.createElement('tr'); tr.innerHTML = `<td>${k}</td><td>${v.count||0}</td><td>${formatNPR((v.count||0)*(v.feedCost||0))}</td>`; animalsTbody.appendChild(tr);
+      });
+
+      // Manage animals table
+      const manageTbody = document.querySelector('#manageAnimalsTable tbody'); manageTbody.innerHTML='';
+      Object.entries(state.animals).forEach(([k,v])=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${k}</td><td>${v.count||0}</td><td>${formatNPR((v.count||0)*(v.feedCost||0))}</td><td><button class='btn' data-action='edit' data-spec='${k}'>Edit</button></td>`;
+        manageTbody.appendChild(tr);
+      });
+
+      // Recent expenses
+      const exTbody = document.querySelector('#expensesTable tbody'); exTbody.innerHTML='';
+      const allExpTbody = document.querySelector('#allExpensesTable tbody'); allExpTbody.innerHTML='';
+      state.expenses.slice().reverse().slice(0,5).forEach(e=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${e.title}</td><td>${formatNPR(e.amount)}</td>`; exTbody.appendChild(tr); });
+      state.expenses.forEach(e=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${e.title}</td><td>${formatNPR(e.amount)}</td><td>${e.date||''}</td>`; allExpTbody.appendChild(tr); });
+
+      // Recent income
+      const inTbody = document.querySelector('#incomeTable tbody'); inTbody.innerHTML='';
+      const allInTbody = document.querySelector('#allIncomeTable tbody'); allInTbody.innerHTML='';
+      state.income.slice().reverse().slice(0,5).forEach(i=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${i.title}</td><td>${formatNPR(i.amount)}</td>`; inTbody.appendChild(tr); });
+      state.income.forEach(i=>{ const tr = document.createElement('tr'); tr.innerHTML=`<td>${i.title}</td><td>${formatNPR(i.amount)}</td><td>${i.date||''}</td>`; allInTbody.appendChild(tr); });
+
+      document.getElementById('currencyLabel').innerText = state.settings.currency || 'NPR';
+    }
+
+    // Add / Update species
+    document.getElementById('addAnimalBtn').addEventListener('click',()=>{
+      const spec = document.getElementById('speciesSelect').value;
+      const count = Number(document.getElementById('animalCount').value)||0;
+      const purchasePrice = Number(document.getElementById('purchasePrice').value)||0;
+      const feedCost = Number(document.getElementById('feedCost').value)||0;
+      const salePrice = Number(document.getElementById('salePrice').value)||0;
+      state.animals[spec] = {count,purchasePrice,feedCost,salePrice}; save();
+      alert(spec + ' updated');
+    });
+
+    // Delete species
+    document.getElementById('deleteSpeciesBtn').addEventListener('click',()=>{
+      const spec = document.getElementById('speciesSelect').value;
+      if(confirm('Delete '+spec+' data?')){ delete state.animals[spec]; save(); }
+    });
+
+    // Edit row
+    document.querySelector('#manageAnimalsTable').addEventListener('click',e=>{
+      if(e.target && e.target.dataset.action==='edit'){
+        const spec = e.target.dataset.spec;
+        const a = state.animals[spec];
+        document.getElementById('speciesSelect').value = spec;
+        document.getElementById('animalCount').value = a.count||0;
+        document.getElementById('purchasePrice').value = a.purchasePrice||0;
+        document.getElementById('feedCost').value = a.feedCost||0;
+        document.getElementById('salePrice').value = a.salePrice||0;
+        // switch to animals view
+        document.querySelector('nav button[data-view="animals"]').click();
+      }
+    });
+
+    // Expenses
+    document.getElementById('addExpenseBtn').addEventListener('click',()=>{
+      const title = document.getElementById('expenseTitle').value || 'Expense';
+      const amount = Number(document.getElementById('expenseAmount').value) || 0;
+      const date = document.getElementById('expenseDate').value || new Date().toISOString().slice(0,10);
+      state.expenses.push({title,amount,date}); save();
+      document.getElementById('expenseTitle').value=''; document.getElementById('expenseAmount').value='0';
+    });
+
+    // Income
+    document.getElementById('addIncomeBtn').addEventListener('click',()=>{
+      const title = document.getElementById('incomeTitle').value || 'Income';
+      const amount = Number(document.getElementById('incomeAmount').value) || 0;
+      const date = document.getElementById('incomeDate').value || new Date().toISOString().slice(0,10);
+      state.income.push({title,amount,date}); save();
+      document.getElementById('incomeTitle').value=''; document.getElementById('incomeAmount').value='0';
+    });
+
+    // Budget calculation
+    document.getElementById('calcBudgetBtn').addEventListener('click',()=>{
+      const initial = Number(document.getElementById('initialCapital').value)||0;
+      const land = Number(document.getElementById('landCost').value)||0;
+      const coop = Number(document.getElementById('coopCost').value)||0;
+      const equip = Number(document.getElementById('equipCost').value)||0;
+      const wages = Number(document.getElementById('wages').value)||0; state.wages=wages;
+      const vet = Number(document.getElementById('vet').value)||0; state.vet=vet;
+      const contPct = Number(document.getElementById('contingency').value)||0;
+
+      const oneTime = land+coop+equip;
+      let monthlyFeed = 0; Object.values(state.animals).forEach(a=>{ monthlyFeed += (a.count||0) * (a.feedCost||0); });
+      const monthlyFixed = wages + vet;
+      const contingency = (oneTime + monthlyFeed + monthlyFixed) * (contPct/100);
+      const totalStartup = oneTime + equip + contingency; // basic calc
+
+      // Estimate months to break even: very rough: initial + monthly income - (monthly expenses) -> months
+      let projectedIncome = 0; Object.values(state.animals).forEach(a=>{ projectedIncome += (a.count||0) * (a.salePrice||0) * 0.1; });
+      const monthlyExpenses = monthlyFeed + monthlyFixed;
+      const monthlyProfit = projectedIncome - monthlyExpenses;
+      let monthsToBreak = monthlyProfit>0 ? Math.ceil((totalStartup - initial) / monthlyProfit) : Infinity;
+
+      const res = document.getElementById('budgetResult');
+      res.innerHTML = `<div class="card"><strong>One-time startup (approx):</strong> ${formatNPR(oneTime)}<br>
+        <strong>Monthly feed:</strong> ${formatNPR(monthlyFeed)}<br>
+        <strong>Monthly fixed costs (wages+vet):</strong> ${formatNPR(monthlyFixed)}<br>
+        <strong>Contingency (${contPct}%):</strong> ${formatNPR(contingency)}<br>
+        <strong>Estimated total startup:</strong> ${formatNPR(totalStartup)}<br>
+        <strong>Projected monthly income (example):</strong> ${formatNPR(projectedIncome)}<br>
+        <strong>Estimated monthly profit:</strong> ${formatNPR(monthlyProfit)}<br>
+        <strong>Rough months to break even:</strong> ${isFinite(monthsToBreak)? monthsToBreak+' months' : 'Not achievable with current figures'}
+      </div>`;
+      save();
+    });
+
+    // Export CSV
+    document.getElementById('exportBtn').addEventListener('click',()=>{
+      // create CSV with animals, expenses, income
+      let csv = 'Type,Name,Count,PurchasePrice,FeedCost,SalePrice\n';
+      Object.entries(state.animals).forEach(([k,v])=>{ csv += `animals,${k},${v.count||0},${v.purchasePrice||0},${v.feedCost||0},${v.salePrice||0}\n`; });
+      csv += '\nexpenses,Title,Amount,Date\n'; state.expenses.forEach(e=>{ csv += `expenses,${e.title},${e.amount},${e.date}\n`; });
+      csv += '\nincome,Title,Amount,Date\n'; state.income.forEach(i=>{ csv += `income,${i.title},${i.amount},${i.date}\n`; });
+      const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='minifarm_export.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // Reset
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      if(confirm('Clear all saved farm data?')){ localStorage.removeItem(stateKey); location.reload(); }
+    });
+
+    // Init
+    load(); updateUI();
+
+    // Auto-save every 10s (also saved on actions)
+    setInterval(save,10000);
+  </script>
+</body>
+</html>
